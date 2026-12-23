@@ -220,6 +220,46 @@ bool testCase3And4_MultiplicityAndBoundary()
     return ok;
 }
 
+// ==================== 算例 5：全局三次 B 样条精确插值 ====================
+bool testCase5_GlobalInterpolation()
+{
+    std::cout << "\n--- 算例 5: 全局控制点反算插值测试 ---\n";
+    const QVector<QPointF> dataPts = {
+        QPointF(-300.0, -50.0),
+        QPointF(-210.0, 140.0),
+        QPointF(-80.0, -120.0),
+        QPointF(30.0, 180.0),
+        QPointF(150.0, 60.0),
+        QPointF(260.0, -90.0),
+        QPointF(340.0, 110.0)
+    };
+
+    NurbsCurve curve;
+    curve.p = 3;
+    const QVector<QPointF> ctrlPts = curve.cpInterConPoints(dataPts);
+    if (ctrlPts.size() != dataPts.size() || !curve.isValid()) {
+        std::cout << "[FAIL] 插值后曲线结构无效\n";
+        return false;
+    }
+
+    const QVector<double> uParams = curve.computeChordKnots(dataPts);
+    double maxInterpErr = 0.0;
+    for (int i = 0; i < dataPts.size(); ++i) {
+        const QPointF evaluated = curve.computeCurvePoint(uParams[i]);
+        const double err = std::hypot(evaluated.x() - dataPts[i].x(),
+                                      evaluated.y() - dataPts[i].y());
+        maxInterpErr = std::max(maxInterpErr, err);
+    }
+
+    const double tol = 1e-11 * computeCoordScale(curve);
+    const bool ok = (maxInterpErr <= tol);
+    std::cout << (ok ? "[PASS] " : "[FAIL] ")
+              << "全局插值 7 个非均匀型值点 | 最大插值误差 maxErr = "
+              << std::scientific << std::setprecision(3) << maxInterpErr
+              << std::defaultfloat << "\n";
+    return ok;
+}
+
 } // namespace
 
 int main()
@@ -228,6 +268,7 @@ int main()
     allPassed = testCase1_AllOneWeights() && allPassed;
     allPassed = testCase2_QuarterCircle() && allPassed;
     allPassed = testCase3And4_MultiplicityAndBoundary() && allPassed;
+    allPassed = testCase5_GlobalInterpolation() && allPassed;
 
     std::cout << "\n========================================\n";
     std::cout << (allPassed ? "全部已启用测试通过 (ALL PASSED)" : "存在未通过的测试项 (SOME FAILED)") << "\n";
